@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CricDhanbad Live - Netlify Ready</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #00122e; color: white; font-family: 'Roboto', sans-serif; }
+        .cric-header { background: #00265a; border-bottom: 3px solid #00d231; }
+        .live-dot { height: 10px; width: 10px; background-color: #00d231; border-radius: 50%; display: inline-block; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+        .score-card { background: linear-gradient(180deg, #003580 0%, #001e46 100%); border-radius: 12px; }
+        .ball-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; background: #1e3a8a; border: 1px solid rgba(255,255,255,0.2); }
+        .wicket { background: #e11d48 !important; }
+        .boundary { background: #f59e0b !important; color: black; border: none; }
+        .admin-section { background: #ffffff; color: #1e293b; border-radius: 16px; }
+        .key-btn { background: #f1f5f9; border-bottom: 4px solid #cbd5e1; transition: all 0.1s; @apply active:translate-y-1 active:border-b-0; }
+        .active-strike { border-left: 4px solid #00d231; background: rgba(0, 210, 49, 0.1); }
+    </style>
+</head>
+<body class="pb-10">
+
+    <header class="cric-header p-4 flex justify-between items-center shadow-xl">
+        <h1 class="text-2xl font-black italic tracking-tighter">CRIC<span class="text-green-400">DHANBAD</span></h1>
+        <div class="flex items-center gap-2 bg-black/40 px-4 py-1.5 rounded-full border border-white/10">
+            <span class="live-dot"></span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-white">Live Match</span>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-3 gap-8 mt-4">
+        
+        <div class="lg:col-span-2 space-y-6">
+            <section class="score-card p-8">
+                <div class="flex justify-between items-start mb-6">
+                    <div>
+                        <div class="flex items-baseline gap-3">
+                            <span class="text-6xl font-black tracking-tighter" id="viewScore">0-0</span>
+                            <span class="text-2xl text-gray-400 font-bold">(<span id="viewOver">0.0</span> / <span id="viewMaxOver">20</span>)</span>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] text-gray-400 font-black uppercase tracking-widest">Run Rate</p>
+                        <p class="text-2xl font-black text-green-400" id="viewCRR">0.00</p>
+                    </div>
+                </div>
+
+                <div class="space-y-3 border-t border-white/10 pt-6">
+                    <div id="bat1Box" class="flex justify-between items-center p-3 rounded-lg">
+                        <span class="font-bold text-lg"><span id="bat1Name">Player 1</span> <span id="bat1Star" class="text-green-400 ml-1"></span></span>
+                        <span class="font-black text-xl" id="bat1Stats">0(0)</span>
+                    </div>
+                    <div id="bat2Box" class="flex justify-between items-center p-3 rounded-lg">
+                        <span class="font-bold text-lg"><span id="bat2Name">Player 2</span> <span id="bat2Star" class="text-green-400 ml-1"></span></span>
+                        <span class="font-black text-xl" id="bat2Stats">0(0)</span>
+                    </div>
+                </div>
+
+                <div class="mt-6 bg-black/20 p-4 rounded-lg border-l-4 border-red-500">
+                    <p class="text-[10px] text-red-300 font-bold uppercase">Bowler</p>
+                    <div class="flex justify-between items-center mt-1">
+                        <span id="curBowl" class="font-black text-xl">Bowler</span>
+                        <span class="font-black text-xl" id="curBowlStats">0-0 (0.0)</span>
+                    </div>
+                </div>
+
+                <div id="timeline" class="mt-8 flex gap-3 overflow-x-auto pb-2"></div>
+            </section>
+        </div>
+
+        <div class="lg:col-span-1 space-y-6">
+            <section class="admin-section p-6 shadow-2xl">
+                <h3 class="font-black text-xs uppercase text-slate-400 mb-4 border-b pb-2">Match Controller</h3>
+                
+                <div class="space-y-3 mb-6 bg-slate-50 p-3 rounded-xl border">
+                    <input type="number" id="inputOvers" value="20" class="w-full p-2 text-sm border rounded font-bold" placeholder="Overs">
+                    <textarea id="inputSquad" class="w-full p-2 text-sm border rounded h-16" placeholder="Names (Naveen, Rahul, Amit...)"></textarea>
+                    <button onclick="startMatch()" class="w-full bg-slate-900 text-white py-2 rounded font-black text-[10px] uppercase tracking-tighter">1. Initialize Squad</button>
+                </div>
+
+                <div class="space-y-3 mb-6">
+                    <select id="selBat1" class="w-full p-2 text-xs border rounded bg-white font-bold"></select>
+                    <select id="selBat2" class="w-full p-2 text-xs border rounded bg-white font-bold"></select>
+                    <select id="selBowl" class="w-full p-2 text-xs border rounded bg-white font-bold"></select>
+                    <button onclick="confirmPlayers()" class="w-full bg-green-600 text-white py-2 rounded font-black text-[10px] uppercase">2. Set Players</button>
+                    <button onclick="rotateStrike()" class="w-full bg-blue-600 text-white py-2 rounded font-black text-[10px] uppercase">Swap Strike ⇅</button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="addScore(0)" class="key-btn p-4 rounded-xl font-black text-xl">0</button>
+                    <button onclick="addScore(1)" class="key-btn p-4 rounded-xl font-black text-xl">1</button>
+                    <button onclick="addScore(2)" class="key-btn p-4 rounded-xl font-black text-xl">2</button>
+                    <button onclick="addScore(3)" class="key-btn p-4 rounded-xl font-black text-xl">3</button>
+                    <button onclick="addScore(4)" class="key-btn p-4 rounded-xl font-black text-xl boundary">4</button>
+                    <button onclick="addScore(6)" class="key-btn p-4 rounded-xl font-black text-xl boundary">6</button>
+                    <button onclick="addWicket()" class="key-btn p-4 rounded-xl font-black text-xl bg-red-600 text-white border-red-800">W</button>
+                    <button onclick="addExtra('WD')" class="key-btn p-4 rounded-xl font-bold text-xs">WD</button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        // --- NAVEEN SIR: APNI FIREBASE DETAILS YAHAN DAALEIN ---
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            databaseURL: "https://comforting-capybara-4acec1.netlify.app/",
+            projectId: "cricdhanbad",
+            appId: "YOUR_APP_ID"
+        };
+        // -----------------------------------------------------
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database().ref('live_match_data');
+
+        let match = { runs: 0, w: 0, balls: 0, maxOvers: 20, striker: 1, bat1Name: "...", bat1R: 0, bat1B: 0, bat2Name: "...", bat2R: 0, bat2B: 0, bowlName: "...", bowlR: 0, bowlW: 0, bowlB: 0, recent: [], players: [] };
+
+        db.on('value', (s) => {
+            const data = s.val(); if(!data) return; match = data;
+            document.getElementById('viewScore').innerText = `${data.runs}-${data.w}`;
+            document.getElementById('viewOver').innerText = Math.floor(data.balls/6) + "." + (data.balls%6);
+            document.getElementById('viewMaxOver').innerText = data.maxOvers;
+            document.getElementById('viewCRR').innerText = data.balls > 0 ? (data.runs/(data.balls/6)).toFixed(2) : "0.00";
+            document.getElementById('bat1Name').innerText = data.bat1Name;
+            document.getElementById('bat1Stats').innerText = `${data.bat1R}(${data.bat1B})`;
+            document.getElementById('bat2Name').innerText = data.bat2Name;
+            document.getElementById('bat2Stats').innerText = `${data.bat2R}(${data.bat2B})`;
+            document.getElementById('bat1Star').innerText = data.striker === 1 ? "*" : "";
+            document.getElementById('bat2Star').innerText = data.striker === 2 ? "*" : "";
+            document.getElementById('bat1Box').className = data.striker === 1 ? "flex justify-between items-center p-3 rounded-lg active-strike" : "flex justify-between items-center p-3 rounded-lg";
+            document.getElementById('bat2Box').className = data.striker === 2 ? "flex justify-between items-center p-3 rounded-lg active-strike" : "flex justify-between items-center p-3 rounded-lg";
+            document.getElementById('curBowl').innerText = data.bowlName;
+            document.getElementById('curBowlStats').innerText = `${data.bowlW}-${data.bowlR} (${Math.floor(data.bowlB/6)}.${data.bowlB%6})`;
+            document.getElementById('timeline').innerHTML = (data.recent || []).slice(-8).map(b => `<div class="ball-circle ${b === 'W' ? 'wicket' : (b==4||b==6 ? 'boundary' : '')}">${b}</div>`).join('');
+            if(data.players && document.getElementById('selBat1').options.length <= 1) {
+                const h = data.players.map(p => `<option value="${p}">${p}</option>`).join('');
+                document.getElementById('selBat1').innerHTML = h; document.getElementById('selBat2').innerHTML = h; document.getElementById('selBowl').innerHTML = h;
+            }
+        });
+
+        function startMatch() {
+            const p = document.getElementById('inputSquad').value.split(',').map(x => x.trim()).filter(x => x !== "");
+            db.set({ runs: 0, w: 0, balls: 0, maxOvers: document.getElementById('inputOvers').value, players: p, striker: 1, bat1Name: "Player 1", bat1R: 0, bat1B: 0, bat2Name: "Player 2", bat2R: 0, bat2B: 0, bowlName: "Bowler", bowlR: 0, bowlW: 0, bowlB: 0, recent: [] });
+        }
+
+        function confirmPlayers() {
+            const b1 = document.getElementById('selBat1').value;
+            const b2 = document.getElementById('selBat2').value;
+            let up = { bowlName: document.getElementById('selBowl').value, bowlR: 0, bowlW: 0, bowlB: 0 };
+            if (b1 !== match.bat1Name) { up.bat1Name = b1; up.bat1R = 0; up.bat1B = 0; }
+            if (b2 !== match.bat2Name) { up.bat2Name = b2; up.bat2R = 0; up.bat2B = 0; }
+            db.update(up);
+        }
+
+        function rotateStrike() { db.update({ striker: match.striker === 1 ? 2 : 1 }); }
+
+        function addScore(r) {
+            let rc = match.recent || []; rc.push(r);
+            let up = { runs: match.runs + r, balls: match.balls + 1, bowlR: (match.bowlR || 0) + r, bowlB: (match.bowlB || 0) + 1, recent: rc };
+            if(r % 2 !== 0) up.striker = match.striker === 1 ? 2 : 1;
+            if(match.striker === 1) { up.bat1R = match.bat1R + r; up.bat1B = match.bat1B + 1; }
+            else { up.bat2R = match.bat2R + r; up.bat2B = match.bat2B + 1; }
+            db.update(up);
+        }
+
+        function addWicket() {
+            let rc = match.recent || []; rc.push('W');
+            let up = { w: match.w + 1, balls: match.balls + 1, bowlW: (match.bowlW || 0) + 1, bowlB: (match.bowlB || 0) + 1, recent: rc };
+            if(match.striker === 1) { up.bat1B = match.bat1B + 1; } else { up.bat2B = match.bat2B + 1; }
+            db.update(up);
+        }
+
+        function addExtra(t) { if(t === 'WD') db.update({ runs: match.runs + 1, bowlR: (match.bowlR || 0) + 1 }); }
+        function resetMatch() { if(confirm("Reset?")) db.set(null); }
+    </script>
+</body>
+</html>
